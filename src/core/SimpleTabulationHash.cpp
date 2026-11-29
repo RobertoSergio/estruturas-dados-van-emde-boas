@@ -1,6 +1,8 @@
 #include "SimpleTabulationHash.hpp"
 #include <random>
 
+using namespace std;
+
 const SimpleTabulationHash::Tables
     SimpleTabulationHash::tables =
         SimpleTabulationHash::initializeTables();
@@ -9,8 +11,8 @@ SimpleTabulationHash::Tables
 SimpleTabulationHash::initializeTables() {
     Tables result{};
 
-    std::random_device rd;
-    std::mt19937 generator(rd());
+    random_device rd;
+    mt19937 generator(rd());
 
     for (auto& table : result) {
         for (auto& value : table) {

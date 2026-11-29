@@ -4,6 +4,8 @@
 
 #include "../src/core/SimpleTabulationHash.hpp"
 
+using namespace std;
+
 int main() {
     const uint32_t keys[] = {
         0u,
@@ -23,7 +25,7 @@ int main() {
         assert(first == second);
     }
 
-    std::cout << "Testes de Simple Tabulation Hashing passaram.\n";
+    cout << "Testes de Simple Tabulation Hashing passaram.\n";
 
     return 0;
 }

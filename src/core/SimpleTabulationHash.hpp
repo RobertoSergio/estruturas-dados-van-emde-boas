@@ -6,8 +6,7 @@
 
 class SimpleTabulationHash {
 private:
-    using Tables = std::array<
-        std::array<uint32_t, 256>, 4>;
+    using Tables = std::array<std::array<uint32_t, 256>, 4>;
 
     static const Tables tables;
 

@@ -1,6 +1,8 @@
 # Executaveis
 /programa
 /test_hash
+/test_hash_table
+/test_veb
 
 # Arquivos de compilacao
 *.o
