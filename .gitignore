@@ -1,0 +1,9 @@
+# Executaveis
+/programa
+/test_hash
+
+# Arquivos de compilacao
+*.o
+
+# Configuracoes locais
+.vscode/
