@@ -43,7 +43,7 @@ void testCollisions() {
     size_t found = 0;
 
     for (uint32_t key = 0; key < 1000000 && found < 4; ++key) {
-        if (SimpleTabulationHash::hash(key) % 8 == 7) {
+        if (HashFunction::hash(key) % 8 == 7) {
             keys[found++] = key;
         }
     }

@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "SimpleTabulationHash.hpp"
+#include "HashFunction.hpp"
 
 template <typename T>
 class HashTable {
@@ -28,7 +28,7 @@ private:
     Size count = 0;
 
     Size hashIndex(uint32_t key) const {
-        return SimpleTabulationHash::hash(key) % entries.size();
+        return HashFunction::hash(key) % entries.size();
     }
 
     Size nextPosition(Size index) const {
@@ -55,7 +55,8 @@ private:
         auto oldEntries = move(entries);
 
         entries = Storage(newCapacity);
-
+        
+        // Recalcula as posicoes das entradas com a nova capacidade.
         for (auto& entry : oldEntries) {
             if (entry.has_value()) {
                 Size index = findPosition(entry->key);
@@ -73,6 +74,7 @@ private:
 
         Size current = nextPosition(emptyPosition);
 
+        // Move a entrada se a vaga estiver no seu caminho de sondagem.
         while (entries[current].has_value()) {
             Size original = hashIndex(entries[current]->key);
 

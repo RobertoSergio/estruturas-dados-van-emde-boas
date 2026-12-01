@@ -31,6 +31,7 @@ private:
 
     void insertEmpty(Key key);
     void insertDistinct(Key key);
+    void removeDistinct(Key key);
 
 public:
     explicit VanEmdeBoas(unsigned int bits = 32);
@@ -38,9 +39,12 @@ public:
     bool empty() const;
     bool contains(Key key) const;
     bool insert(Key key);
+    bool remove(Key key);
 
     OptionalKey getMin() const;
     OptionalKey getMax() const;
+    OptionalKey successor(Key key) const;
+    OptionalKey predecessor(Key key) const;
 };
 
 #endif

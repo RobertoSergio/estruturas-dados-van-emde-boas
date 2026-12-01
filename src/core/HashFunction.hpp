@@ -4,7 +4,7 @@
 #include <array>
 #include <cstdint>
 
-class SimpleTabulationHash {
+class HashFunction {
 private:
     using Tables = std::array<std::array<uint32_t, 256>, 4>;
 

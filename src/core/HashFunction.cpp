@@ -1,14 +1,15 @@
-#include "SimpleTabulationHash.hpp"
+#include "HashFunction.hpp"
 #include <random>
 
 using namespace std;
 
-const SimpleTabulationHash::Tables
-    SimpleTabulationHash::tables =
-        SimpleTabulationHash::initializeTables();
+const HashFunction::Tables
+    HashFunction::tables =
+        HashFunction::initializeTables();
 
-SimpleTabulationHash::Tables
-SimpleTabulationHash::initializeTables() {
+HashFunction::Tables
+
+HashFunction::initializeTables() {
     Tables result{};
 
     random_device rd;
@@ -23,9 +24,10 @@ SimpleTabulationHash::initializeTables() {
     return result;
 }
 
-uint32_t SimpleTabulationHash::hash(uint32_t key) {
+uint32_t HashFunction::hash(uint32_t key) {
     uint32_t result = 0;
 
+    // Combina os valores das quatro tabelas usando XOR.
     for (int i = 0; i < 4; ++i) {
         uint32_t byte = (key >> (8 * i)) & 0xFF;
         result ^= tables[i][byte];

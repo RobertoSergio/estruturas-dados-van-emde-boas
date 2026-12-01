@@ -84,6 +84,7 @@ void VanEmdeBoas::insertDistinct(Key key) {
         return;
     }
 
+    // O minimo fica fora dos clusters para evitar uma busca recursiva.
     if (key < *minimum) {
         swap(key, *minimum);
     }
@@ -124,6 +125,150 @@ bool VanEmdeBoas::insert(Key key) {
     }
 
     insertDistinct(key);
+
+    return true;
+}
+
+VanEmdeBoas::OptionalKey VanEmdeBoas::successor(Key key) const {
+    if (empty() || key >= *maximum) {
+        return nullopt;
+    }
+
+    if (key < *minimum) {
+        return minimum;
+    }
+
+    if (bits == 1) {
+        return maximum;
+    }
+
+    Key highPart = high(key);
+    Key lowPart = low(key);
+
+    const auto* cluster = clusters.find(highPart);
+
+    if (cluster != nullptr && lowPart < *(*cluster)->getMax()) {
+        auto next = (*cluster)->successor(lowPart);
+
+        return index(highPart, *next);
+    }
+
+    if (!summary) {
+        return nullopt;
+    }
+
+    auto nextCluster = summary->successor(highPart);
+
+    if (!nextCluster) {
+        return nullopt;
+    }
+
+    const auto* next = clusters.find(*nextCluster);
+
+    return index(*nextCluster, *(*next)->getMin());
+}
+
+VanEmdeBoas::OptionalKey VanEmdeBoas::predecessor(Key key) const {
+    if (empty() || key <= *minimum) {
+        return nullopt;
+    }
+
+    if (key > *maximum) {
+        return maximum;
+    }
+
+    if (bits == 1) {
+        return minimum;
+    }
+
+    Key highPart = high(key);
+    Key lowPart = low(key);
+
+    const auto* cluster = clusters.find(highPart);
+
+    if (cluster != nullptr && lowPart > *(*cluster)->getMin()) {
+        auto previous = (*cluster)->predecessor(lowPart);
+
+        return index(highPart, *previous);
+    }
+
+    if (!summary) {
+        return minimum;
+    }
+
+    auto previousCluster = summary->predecessor(highPart);
+
+    if (!previousCluster) {
+        return minimum;
+    }
+
+    const auto* previous = clusters.find(*previousCluster);
+
+    return index(*previousCluster, *(*previous)->getMax());
+}
+
+void VanEmdeBoas::removeDistinct(Key key) {
+    if (minimum == maximum) {
+        minimum.reset();
+        maximum.reset();
+        return;
+    }
+
+    if (bits == 1) {
+        Key remaining = key == 0 ? 1 : 0;
+
+        minimum = remaining;
+        maximum = remaining;
+
+        return;
+    }
+
+    if (key == *minimum) {
+        Key firstCluster = *summary->getMin();
+
+        auto* cluster = clusters.find(firstCluster);
+
+        key = index(firstCluster, *(*cluster)->getMin());
+
+        minimum = key;
+    }
+
+    Key highPart = high(key);
+    Key lowPart = low(key);
+
+    auto* cluster = clusters.find(highPart);
+
+    (*cluster)->removeDistinct(lowPart);
+
+    // Libera o cluster quando fica vazio.
+    if ((*cluster)->empty()) {
+        clusters.remove(highPart);
+        summary->removeDistinct(highPart);
+
+        if (summary->empty()) {
+            summary.reset();
+        }
+    }
+
+    if (key == *maximum) {
+        if (!summary) {
+            maximum = minimum;
+        } else {
+            Key lastCluster = *summary->getMax();
+
+            auto* last = clusters.find(lastCluster);
+
+            maximum = index(lastCluster, *(*last)->getMax());
+        }
+    }
+}
+
+bool VanEmdeBoas::remove(Key key) {
+    if (!contains(key)) {
+        return false;
+    }
+
+    removeDistinct(key);
 
     return true;
 }

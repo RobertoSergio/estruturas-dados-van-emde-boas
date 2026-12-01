@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 
-#include "../src/core/SimpleTabulationHash.hpp"
+#include "../src/core/HashFunction.hpp"
 
 using namespace std;
 
@@ -19,8 +19,8 @@ int main() {
     };
 
     for (uint32_t key : keys) {
-        uint32_t first = SimpleTabulationHash::hash(key);
-        uint32_t second = SimpleTabulationHash::hash(key);
+        uint32_t first = HashFunction::hash(key);
+        uint32_t second = HashFunction::hash(key);
 
         assert(first == second);
     }
