@@ -66,11 +66,11 @@ bool VanEmdeBoas::contains(Key key) const {
         return true;
     }
 
-    if (bits == 1) {
+    if (bits == 1 || !clusters) {
         return false;
     }
 
-    const auto* cluster = clusters.find(high(key));
+    const auto* cluster = clusters->find(high(key));
 
     if (cluster == nullptr) {
         return false;
@@ -91,10 +91,14 @@ void VanEmdeBoas::insertDistinct(Key key) {
     }
 
     if (bits > 1) {
+        if (!clusters) {
+            clusters = make_unique<HashTable<NodePtr>>();
+        }
+
         Key highPart = high(key);
         Key lowPart = low(key);
 
-        auto* cluster = clusters.find(highPart);
+        auto* cluster = clusters->find(highPart);
 
         if (cluster == nullptr) {
             auto newCluster =
@@ -109,7 +113,7 @@ void VanEmdeBoas::insertDistinct(Key key) {
 
             summary->insertDistinct(highPart);
 
-            clusters.insert(highPart, move(newCluster));
+            clusters->insert(highPart, move(newCluster));
         } else {
             (*cluster)->insertDistinct(lowPart);
         }
@@ -126,12 +130,16 @@ bool VanEmdeBoas::insert(Key key) {
     }
 
     if (isRoot) {
-        auto found = occurrences.find(key);
-        if (found != occurrences.end()) {
-            ++found->second;
+        if (!occurrences) {
+            occurrences = make_unique<HashTable<uint64_t>>();
+        }
+
+        auto* found = occurrences->find(key);
+        if (found != nullptr) {
+            ++(*found);
             return true;
         }
-        occurrences.emplace(key, 1);
+        occurrences->insert(key, uint64_t{1});
     } else if (contains(key)) {
         return false;
     }
@@ -157,7 +165,7 @@ VanEmdeBoas::OptionalKey VanEmdeBoas::successor(Key key) const {
     Key highPart = high(key);
     Key lowPart = low(key);
 
-    const auto* cluster = clusters.find(highPart);
+    const auto* cluster = clusters ? clusters->find(highPart) : nullptr;
 
     if (cluster != nullptr && lowPart < *(*cluster)->getMax()) {
         auto next = (*cluster)->successor(lowPart);
@@ -175,7 +183,7 @@ VanEmdeBoas::OptionalKey VanEmdeBoas::successor(Key key) const {
         return nullopt;
     }
 
-    const auto* next = clusters.find(*nextCluster);
+    const auto* next = clusters->find(*nextCluster);
 
     return index(*nextCluster, *(*next)->getMin());
 }
@@ -196,7 +204,7 @@ VanEmdeBoas::OptionalKey VanEmdeBoas::predecessor(Key key) const {
     Key highPart = high(key);
     Key lowPart = low(key);
 
-    const auto* cluster = clusters.find(highPart);
+    const auto* cluster = clusters ? clusters->find(highPart) : nullptr;
 
     if (cluster != nullptr && lowPart > *(*cluster)->getMin()) {
         auto previous = (*cluster)->predecessor(lowPart);
@@ -214,7 +222,7 @@ VanEmdeBoas::OptionalKey VanEmdeBoas::predecessor(Key key) const {
         return minimum;
     }
 
-    const auto* previous = clusters.find(*previousCluster);
+    const auto* previous = clusters->find(*previousCluster);
 
     return index(*previousCluster, *(*previous)->getMax());
 }
@@ -238,7 +246,7 @@ void VanEmdeBoas::removeDistinct(Key key) {
     if (key == *minimum) {
         Key firstCluster = *summary->getMin();
 
-        auto* cluster = clusters.find(firstCluster);
+        auto* cluster = clusters->find(firstCluster);
 
         key = index(firstCluster, *(*cluster)->getMin());
 
@@ -248,17 +256,18 @@ void VanEmdeBoas::removeDistinct(Key key) {
     Key highPart = high(key);
     Key lowPart = low(key);
 
-    auto* cluster = clusters.find(highPart);
+    auto* cluster = clusters->find(highPart);
 
     (*cluster)->removeDistinct(lowPart);
 
     // Libera o cluster quando fica vazio.
     if ((*cluster)->empty()) {
-        clusters.remove(highPart);
+        clusters->remove(highPart);
         summary->removeDistinct(highPart);
 
         if (summary->empty()) {
             summary.reset();
+            clusters.reset();
         }
     }
 
@@ -268,7 +277,7 @@ void VanEmdeBoas::removeDistinct(Key key) {
         } else {
             Key lastCluster = *summary->getMax();
 
-            auto* last = clusters.find(lastCluster);
+            auto* last = clusters->find(lastCluster);
 
             maximum = index(lastCluster, *(*last)->getMax());
         }
@@ -277,18 +286,23 @@ void VanEmdeBoas::removeDistinct(Key key) {
 
 bool VanEmdeBoas::remove(Key key) {
     if (isRoot) {
-        auto found = occurrences.find(key);
-        if (found == occurrences.end()) {
+        if (!occurrences) {
             return false;
         }
-        if (--found->second > 0) {
+
+        auto* found = occurrences->find(key);
+        if (found == nullptr) {
+            return false;
+        }
+        if (*found > 1) {
+            --(*found);
             return true;
         }
-        if (!contains(key)) {
-            occurrences.erase(found);
-            return false;
+
+        occurrences->remove(key);
+        if (occurrences->empty()) {
+            occurrences.reset();
         }
-        occurrences.erase(found);
     }
 
     if (!contains(key)) {
@@ -300,11 +314,15 @@ bool VanEmdeBoas::remove(Key key) {
     return true;
 }
 
-std::uint64_t VanEmdeBoas::multiplicity(Key key) const {
+uint64_t VanEmdeBoas::multiplicity(Key key) const {
     if (!isRoot) {
         return contains(key) ? 1 : 0;
     }
 
-    const auto found = occurrences.find(key);
-    return found == occurrences.end() ? 0 : found->second;
+    if (!occurrences) {
+        return 0;
+    }
+
+    const auto* found = occurrences->find(key);
+    return found == nullptr ? 0 : *found;
 }

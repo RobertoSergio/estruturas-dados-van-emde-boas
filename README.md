@@ -1,4 +1,4 @@
-# Trabalho 2 - Trabalho de van Emde Boas
+# Trabalho 2 - Árvore van Emde Boas
 
 Disciplina: Estruturas de Dados Avançadas (CKP8077) - 2026.2
 
@@ -9,25 +9,46 @@ Alunos:
 
 ## Visão geral
 
-O projeto implementa uma estrutura van Emde Boas esparsa para inteiros não negativos de 32 bits. Ela oferece inclusão, remoção de ocorrências, busca de sucessor e predecessor, e impressão ordenada. Chaves repetidas são representadas uma vez na árvore e associadas a uma contagem.
+O projeto implementa uma árvore van Emde Boas esparsa para inteiros não negativos de 32 bits, utilizando C++20.
 
-A decomposição da árvore cria clusters e resumos sob demanda. Os clusters são armazenados em uma tabela hash própria, com endereçamento aberto, sondagem linear e redimensionamento. A função hash divide a chave em quatro bytes e combina por XOR valores de quatro tabelas aleatórias compartilhadas.
+A estrutura permite inclusão, remoção, busca de sucessor e predecessor e impressão ordenada. Chaves repetidas são armazenadas uma única vez na árvore, associadas à sua quantidade de ocorrências.
+
+Os clusters, resumos e tabelas de dispersão são criados sob demanda e liberados quando ficam vazios. Para armazenar os clusters e as contagens de ocorrências, foi implementada uma tabela de dispersão própria, utilizando endereçamento aberto, sondagem linear, table doubling e table halving.
+
+A função de dispersão utiliza Simple Tabulation Hashing, dividindo a chave em quatro bytes e combinando, por XOR, os valores de quatro tabelas aleatórias compartilhadas.
 
 ## Compilação e execução
 
-É necessário ter `make` e um compilador C++ compatível com C++20, como `g++` ou Clang. Na pasta raiz do projeto, compile com:
+### Ambiente
+
+- Linguagem: C++20
+- Compilador: g++
+- Ferramenta de compilação: GNU Make
+- Ambiente de desenvolvimento e testes: Linux (WSL)
+
+### Compilação
+
+Na pasta raiz do projeto, execute:
 
 ```sh
 make build
 ```
 
-Para executar usando um arquivo de entrada, informe seu caminho com `INPUT`:
+Para executar o programa utilizando um arquivo de entrada:
 
 ```sh
-make run INPUT=tests/teste01.in
+make run INPUT=tests/oficiais/teste01.in
 ```
 
-Por padrão, `INPUT` vale `entrada.in`. Também é possível compilar manualmente:
+Por padrão, a variável `INPUT` utiliza o arquivo `entrada.in`.
+
+Também é possível executar o programa diretamente:
+
+```sh
+./programa < tests/oficiais/teste01.in
+```
+
+Para realizar a compilação manualmente:
 
 ```sh
 g++ -std=c++20 -Wall -Wextra -pedantic \
@@ -35,29 +56,25 @@ g++ -std=c++20 -Wall -Wextra -pedantic \
   -o programa
 ```
 
-Depois, passe o arquivo pela entrada padrão:
+Para remover os executáveis gerados:
 
 ```sh
-./programa < tests/teste01.in
+make clean
 ```
 
 ## Uso do programa
 
-O programa lê uma operação por linha. Os comandos de alteração não imprimem resultado:
+O programa recebe operações pela entrada padrão. As operações de inclusão e remoção não produzem saída.
 
-```text
-INC 10
-INC 10
-REM 10
-```
+| Operação | Descrição |
+| --- | --- |
+| `INC N` | Adiciona uma ocorrência de N. |
+| `REM N` | Remove uma ocorrência de N, caso esteja presente. |
+| `SUC N` | Retorna o menor elemento estritamente maior que N ou `inf`, caso não exista. |
+| `PRE N` | Retorna o maior elemento estritamente menor que N ou `-inf`, caso não exista. |
+| `IMP` | Imprime os elementos em ordem crescente, incluindo suas repetições. |
 
-- `INC N`: adiciona uma ocorrência de `N`.
-- `REM N`: remove uma ocorrência, se `N` estiver presente.
-- `SUC N`: imprime a operação e, na linha seguinte, o menor valor maior que `N`, ou `inf`.
-- `PRE N`: imprime a operação e, na linha seguinte, o maior valor menor que `N`, ou `-inf`.
-- `IMP`: imprime a operação e, na linha seguinte, os valores em ordem crescente, repetidos conforme suas contagens. Se a árvore estiver vazia, essa segunda linha fica em branco.
-
-Exemplo de entrada:
+### Exemplo de entrada
 
 ```text
 INC 10
@@ -69,7 +86,7 @@ PRE 20
 IMP
 ```
 
-Saída correspondente:
+### Saída correspondente
 
 ```text
 SUC 10
@@ -80,47 +97,13 @@ IMP
 10, 20
 ```
 
-## Exemplo completo
-
-Os exemplos abaixo executam entradas incluídas em `tests/` e salvam a saída em arquivos `.out` separados. A opção `-s` evita que o próprio `make` imprima o comando de execução junto com a saída redirecionada.
-
-### Exemplo 1: `teste01.in`
-
-```sh
-make -s run INPUT=tests/teste01.in > tests/saida1.out
-diff -u tests/teste01.out tests/saida1.out
-```
-
-Esse caso insere valores em ordem crescente e imprime a estrutura após cada inclusão.
-
-### Exemplo 2: `teste04.in`
-
-```sh
-make -s run INPUT=tests/teste04.in > tests/saida2.out
-diff -u tests/teste04.out tests/saida2.out
-```
-
-Esse caso verifica sucessor e remoções, e depois imprime as chaves restantes.
-
-### Exemplo 3: `teste06.in`
-
-```sh
-make -s run INPUT=tests/teste06.in > tests/saida3.out
-diff -u tests/teste06.out tests/saida3.out
-```
-
-Esse caso cobre a estrutura vazia, duplicatas e valores nos limites de 32 bits.
-
-Se `diff` não imprimir diferenças, a saída gerada corresponde ao arquivo esperado. Para ver a saída sem comparar, use, por exemplo:
-
-```sh
-cat tests/saida1.out
-```
+Quando a árvore está vazia, a operação `IMP` imprime uma linha em branco após o comando.
 
 ## Organização do projeto
 
 ```text
 .
+├── .gitignore
 ├── Makefile
 ├── README.md
 ├── src/
@@ -132,68 +115,221 @@ cat tests/saida1.out
 │       ├── VanEmdeBoas.cpp
 │       └── VanEmdeBoas.hpp
 └── tests/
-    ├── teste01.in ... teste08.in
-    ├── teste01.out ... teste07.out
+    ├── oficiais/
+    │   ├── teste01.in
+    │   ├── teste01.out
+    │   ├── teste02.in
+    │   ├── teste02.out
+    │   ├── teste03.in
+    │   ├── teste03.out
+    │   ├── teste04.in
+    │   ├── teste04.out
+    │   ├── teste05.in
+    │   ├── teste05.out
+    │   ├── teste06.in
+    │   ├── teste06.out
+    │   ├── teste07.in
+    │   ├── teste07.out
+    │   ├── teste08.in
+    │   └── teste08.out
     ├── test_hash_function.cpp
     ├── test_hash_table.cpp
     └── test_van_emde_boas.cpp
 ```
 
-- `src/main.cpp`: interpreta as operações e formata a saída.
-- `src/core/VanEmdeBoas.hpp` e `src/core/VanEmdeBoas.cpp`: declaração e implementação da estrutura recursiva, suas operações e contagem de ocorrências na raiz.
-- `src/core/HashTable.hpp`: tabela hash genérica própria para armazenar os clusters.
-- `src/core/HashFunction.hpp` e `src/core/HashFunction.cpp`: declara e implementa o hashing por tabulação simples.
-- `tests/*.in` e `tests/*.out`: entradas e saídas esperadas dos testes funcionais.
-- `tests/test_*.cpp`: testes unitários da função hash, tabela hash e estrutura van Emde Boas.
-- `Makefile`: regras de compilação, execução e testes.
+## Descrição das estruturas e funções
 
-## Estratégia de persistência
+### HashFunction
 
-A árvore guarda `minimum` e `maximum` em cada nó. Os demais valores são divididos em partes alta e baixa; cada nó cria clusters apenas quando precisa deles, e um resumo registra quais clusters existem. Ao remover o último valor de um cluster, o cluster e sua entrada no resumo são removidos.
+Arquivos:
 
-Na raiz, um mapa associa cada chave distinta à sua quantidade de ocorrências. Inserções repetidas incrementam a contagem; remoções decrementam a contagem e só retiram a chave da árvore quando ela chega a zero. Os nós recursivos dos clusters mantêm apenas a presença das chaves necessárias à decomposição.
+- `src/core/HashFunction.hpp`
+- `src/core/HashFunction.cpp`
 
-Os clusters são armazenados em `HashTable`, que usa sondagem linear e dobra ou reduz sua capacidade conforme a ocupação. A função de hashing compartilha quatro tabelas de valores aleatórios entre as instâncias da tabela hash.
+Implementa a função de dispersão por tabulação simples (Simple Tabulation Hashing).
+
+A estrutura utiliza quatro tabelas de 256 valores de 32 bits. Cada byte da chave é utilizado como índice em uma das tabelas, e o resultado da função hash é obtido pela combinação dos quatro valores por XOR.
+
+As tabelas são estáticas e compartilhadas entre as instâncias da tabela de dispersão.
+
+Funções:
+
+- `initializeTables()`: inicializa as quatro tabelas com valores aleatórios.
+- `hash(key)`: divide a chave em quatro bytes e calcula seu valor de dispersão.
+
+### HashTable
+
+Arquivo:
+
+- `src/core/HashTable.hpp`
+
+Implementa uma tabela de dispersão genérica utilizando endereçamento aberto e sondagem linear.
+
+Cada entrada contém uma chave de 32 bits e um valor do tipo definido pelo template. As posições são armazenadas em um vetor de entradas opcionais.
+
+A capacidade inicial da tabela é de oito posições.
+
+Quando uma inserção ultrapassa 50% da capacidade, a tabela dobra de tamanho. Quando a ocupação após uma remoção chega a 12,5% ou menos, a capacidade é reduzida pela metade, respeitando o tamanho mínimo.
+
+Funções:
+
+- `HashTable()`: inicializa a tabela com sua capacidade mínima.
+- `hashIndex(key)`: calcula a posição inicial de uma chave.
+- `nextPosition(index)`: retorna a próxima posição da sondagem circular.
+- `findPosition(key)`: procura a posição de uma chave ou uma posição disponível para inserção.
+- `resize(newCapacity)`: altera a capacidade da tabela e reorganiza as entradas existentes.
+- `distance(start, end)`: calcula a distância circular entre duas posições.
+- `repairCluster(emptyPosition)`: reorganiza as entradas após uma remoção, preservando a sequência de sondagem.
+- `find(key)`: retorna um ponteiro para o valor associado à chave, caso exista.
+- `contains(key)`: verifica se uma chave está presente.
+- `insert(key, value)`: insere uma nova entrada e aumenta a capacidade quando necessário.
+- `remove(key)`: remove uma entrada, reorganiza as posições e reduz a capacidade quando necessário.
+- `size()`: retorna a quantidade de entradas armazenadas.
+- `capacity()`: retorna a capacidade atual da tabela.
+- `empty()`: verifica se a tabela está vazia.
+
+### VanEmdeBoas
+
+Arquivos:
+
+- `src/core/VanEmdeBoas.hpp`
+- `src/core/VanEmdeBoas.cpp`
+
+Implementa a estrutura recursiva van Emde Boas.
+
+Cada nó mantém a quantidade de bits do seu universo, os valores mínimo e máximo e ponteiros para a tabela de clusters e o resumo dos clusters existentes. Esses ponteiros permanecem nulos enquanto as respectivas estruturas não são necessárias.
+
+O mínimo é armazenado separadamente dos clusters. As demais chaves são divididas em partes alta e baixa, utilizadas para localizar o cluster e a posição da chave dentro dele.
+
+Os clusters são armazenados utilizando `unique_ptr<HashTable<NodePtr>>`. A tabela é alocada somente quando o primeiro cluster é necessário. Os ponteiros inteligentes `unique_ptr` permitem a liberação automática dos nós removidos e da própria tabela quando fica vazia.
+
+A estrutura utiliza `optional` para representar a ausência de um valor, sem reservar uma chave específica do universo de 32 bits.
+
+Na raiz, `unique_ptr<HashTable<uint64_t>> occurrences` associa cada chave à sua quantidade de ocorrências. Essa tabela é alocada na primeira inclusão, redimensionada conforme a ocupação e liberada quando a última chave é removida. Os demais nós não alocam essa tabela.
+
+Funções:
+
+- `VanEmdeBoas(bits, root)`: inicializa um nó com a largura do universo e indica se ele corresponde à raiz.
+- `high(key)`: obtém a parte alta da chave, utilizada como índice do cluster.
+- `low(key)`: obtém a parte baixa da chave.
+- `index(highPart, lowPart)`: reconstrói uma chave a partir das partes alta e baixa.
+- `validKey(key)`: verifica se a chave pertence ao universo do nó.
+- `empty()`: verifica se a árvore está vazia.
+- `getMin()`: retorna o menor elemento armazenado.
+- `getMax()`: retorna o maior elemento armazenado.
+- `insertEmpty(key)`: inicializa o mínimo e o máximo de um nó vazio.
+- `insertDistinct(key)`: realiza a inserção recursiva de uma chave distinta.
+- `insert(key)`: adiciona uma ocorrência e insere a chave na árvore quando necessário.
+- `contains(key)`: verifica se uma chave está presente na árvore.
+- `successor(key)`: retorna o menor elemento estritamente maior que a chave consultada.
+- `predecessor(key)`: retorna o maior elemento estritamente menor que a chave consultada.
+- `removeDistinct(key)`: remove recursivamente uma chave distinta, atualizando o mínimo, o máximo e os clusters.
+- `remove(key)`: remove uma ocorrência e retira a chave da árvore quando sua contagem chega a zero.
+- `multiplicity(key)`: retorna a quantidade de ocorrências de uma chave.
+
+### Programa principal
+
+Arquivo:
+
+- `src/main.cpp`
+
+A função `main()` realiza a leitura dos comandos, valida as chaves recebidas, chama as operações da árvore e formata as saídas.
+
+A impressão ordenada é realizada a partir do menor elemento da árvore, utilizando sucessivas chamadas de `successor()`. Cada chave é impressa conforme sua quantidade de ocorrências.
+
+## Estratégia de implementação
+
+A árvore utiliza uma representação esparsa, evitando a alocação antecipada de todos os clusters possíveis do universo.
+
+Durante a inclusão de uma chave distinta, sua parte alta identifica o cluster correspondente. Caso o cluster ainda não exista, ele é criado e seu índice é inserido no resumo.
+
+Na remoção do menor elemento, quando existem outras chaves, o menor elemento dos clusters é promovido para ocupar a posição de mínimo da árvore.
+
+Quando um cluster fica vazio, sua entrada é removida da tabela de dispersão e do resumo. Caso o resumo também fique vazio, tanto ele quanto a tabela de clusters são liberados por meio de `reset()`.
+
+As chaves repetidas são controladas por suas contagens na raiz. Dessa forma, uma nova ocorrência de uma chave existente não exige outra inserção na estrutura recursiva.
+
+A remoção de uma ocorrência também não altera a estrutura recursiva enquanto existirem outras ocorrências da mesma chave. Quando a contagem chega a zero, a entrada correspondente é removida da tabela de ocorrências, que pode reduzir sua capacidade ou ser liberada por completo.
 
 ## Complexidade
 
-Considere `w = 32` bits e `n` chaves distintas presentes:
+Considere:
 
-- `contains`, `insert`, `remove`, `successor` e `predecessor` seguem a decomposição recursiva van Emde Boas. Com operações esperadas `O(1)` da tabela hash, o custo esperado é `O(log w)` por operação; como `w` é fixo em 32, a profundidade recursiva é limitada.
-- A atualização ou consulta da contagem na raiz usa `std::unordered_map`, com custo esperado `O(1)`.
-- `IMP` percorre as chaves distintas em ordem e emite cada ocorrência. Seu custo é `O(d log w + m)`, onde `d` é o número de chaves distintas e `m` é o número total de ocorrências impressas.
-- A estrutura esparsa usa espaço proporcional às chaves distintas para `w` fixo, além das estruturas recursivas e tabelas hash necessárias. A capacidade das tabelas cresce e diminui por fatores de dois.
+- `w`: quantidade de bits das chaves, sendo w = 32 neste trabalho.
+- `n`: quantidade de chaves distintas armazenadas.
+- `m`: quantidade total de ocorrências armazenadas.
+
+### Complexidade de tempo
+
+A cada nível da árvore, a chave é dividida em partes com aproximadamente metade da quantidade de bits do nível anterior.
+
+Considerando o universo de 32 bits, a decomposição segue a sequência:
+
+```text
+32 -> 16 -> 8 -> 4 -> 2 -> 1
+```
+
+Como a largura do universo diminui aproximadamente pela metade a cada chamada recursiva, a profundidade da árvore é O(log w).
+
+A tabela de dispersão utiliza Simple Tabulation Hashing e mantém sua ocupação limitada por meio do redimensionamento. A busca tem custo esperado O(1), e inserções e remoções têm custo esperado amortizado O(1), incluindo os redimensionamentos. Em cada nível da árvore, a inserção ou remoção recorre a um cluster ou ao resumo; quando ambos são acessados, uma das operações recursivas atua sobre um nó vazio ou unitário e tem custo constante, desconsiderando o custo amortizado das tabelas. As buscas de sucessor e predecessor seguem apenas um ramo recursivo por nível.
+
+| Operação | Complexidade esperada |
+| --- | --- |
+| `getMin` | O(1) |
+| `getMax` | O(1) |
+| `empty` | O(1) |
+| `contains` | O(log w) |
+| `insert` | O(log w) amortizado |
+| `remove` | O(log w) amortizado |
+| `successor` | O(log w) |
+| `predecessor` | O(log w) |
+| `multiplicity` | O(1) esperado na raiz |
+| `IMP` | O(n log w + m) |
+
+A atualização da contagem de uma chave repetida possui custo esperado O(1), pois não exige alteração na árvore recursiva.
+
+A impressão percorre as chaves distintas em ordem crescente utilizando a operação de sucessor e imprime cada ocorrência armazenada.
+
+### Complexidade de espaço
+
+A representação esparsa cria clusters, resumos e tabelas de dispersão somente quando necessário e libera essas estruturas quando ficam vazias.
+
+Em um nó com k entradas na tabela de clusters, sua capacidade é O(k + 1), devido ao crescimento e à redução por fatores de dois e aos limites de ocupação. Cada nó possui apenas uma quantidade constante de atributos além das estruturas auxiliares.
+
+Para justificar o limite espacial, considere um nó que representa q chaves distintas. Seu mínimo fica fora dos clusters; assim, a soma das quantidades de chaves nos clusters é q - 1. Se existem k clusters não vazios, o resumo representa k índices, com k <= q - 1. Portanto, a soma das quantidades representadas nos filhos (clusters e resumo) é no máximo 2(q - 1). Em cada nível recursivo, a quantidade total de chaves representadas é limitada por um fator dois em relação ao nível anterior.
+
+Como o universo deste trabalho é fixo em 32 bits, existem no máximo seis níveis (32, 16, 8, 4, 2 e 1). Logo, a soma das quantidades representadas nesses níveis é O(n), e o número de nós e a capacidade total das tabelas também são O(n), para n >= 1.
+
+A tabela de ocorrências na raiz armazena uma entrada por chave distinta, com um contador de 64 bits. Sua capacidade acompanha a quantidade atual de entradas e a tabela é liberada quando fica vazia. Portanto, as repetições não aumentam o espaço proporcionalmente a m.
+
+Considerando o universo fixo de 32 bits, o espaço total da estrutura é O(n + 1), incluindo a raiz vazia e as tabelas compartilhadas da função hash. Para n >= 1, esse limite corresponde a O(n). Esta justificativa utiliza a largura fixa das chaves e não estabelece um limite O(n) uniforme para universos de largura arbitrária.
 
 ## Testes
 
-As entradas funcionais estão na pasta `tests/`, com nomes de `teste01.in` a `teste08.in`. Há saídas esperadas correspondentes de `teste01.out` a `teste07.out`; `teste08.in` não possui arquivo `.out` no repositório.
+Os oito testes fornecidos pelo professor estão armazenados em:
 
-Para executar uma entrada diretamente com o programa compilado:
-
-```sh
-./programa < tests/teste01.in
+```text
+tests/oficiais/
 ```
 
-Para executar e salvar a saída gerada:
+Os testes oficiais podem ser executados com:
 
-```sh
-./programa < tests/teste01.in > tests/saida1.out
-```
-
-Para comparar a saída com a esperada:
-
-```sh
-diff -u tests/teste01.out tests/saida1.out
-```
-
-O alvo `make test` compila o programa, executa todos os arquivos `tests/*.in` e compara aqueles que possuem um `.out` de mesmo nome:
-
-```sh
+```bash
 make test
 ```
 
-Os testes unitários da tabela hash, do hashing e da árvore são executados separadamente por:
+O alvo compara a saída do programa com os arquivos `.out` utilizando `diff`.
 
-```sh
+Para executar um teste oficial individualmente e visualizar sua saída:
+
+```bash
+./programa < tests/oficiais/teste01.in
+```
+
+Também foram adicionados três arquivos de testes unitários para verificar a função de dispersão, a tabela hash e as operações da árvore van Emde Boas.
+
+Os testes unitários podem ser executados com:
+
+```bash
 make unit-test
 ```

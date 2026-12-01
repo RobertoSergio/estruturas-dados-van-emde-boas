@@ -46,7 +46,7 @@ unit-test: $(TEST_HASH) $(TEST_TABLE) $(TEST_VEB)
 
 test: build
 	@set -e; found=0; \
-	for input in tests/*.in; do \
+	for input in tests/oficiais/*.in; do \
 		[ -f "$$input" ] || continue; \
 		found=1; \
 		output="$${input%.in}.out"; \
@@ -65,7 +65,7 @@ test: build
 		fi; \
 		rm -f "$$actual"; \
 	done; \
-	[ "$$found" -eq 1 ] || { echo "Nenhum arquivo .in encontrado em tests/"; exit 1; }
+	[ "$$found" -eq 1 ] || { echo "Nenhum arquivo .in encontrado em tests/oficiais/"; exit 1; }
 
 clean:
 	rm -f $(TARGET) $(TEST_HASH) $(TEST_TABLE) $(TEST_VEB)
