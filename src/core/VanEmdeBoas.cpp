@@ -5,10 +5,11 @@
 
 using namespace std;
 
-VanEmdeBoas::VanEmdeBoas(unsigned int bits)
+VanEmdeBoas::VanEmdeBoas(unsigned int bits, bool root)
     : bits(bits),
       lowerBits(bits / 2),
-      upperBits(bits - lowerBits) {
+      upperBits(bits - lowerBits),
+      isRoot(root) {
 
     if (bits == 0 || bits > 32) {
         throw invalid_argument("Universo invalido");
@@ -97,13 +98,13 @@ void VanEmdeBoas::insertDistinct(Key key) {
 
         if (cluster == nullptr) {
             auto newCluster =
-                make_unique<VanEmdeBoas>(lowerBits);
+                make_unique<VanEmdeBoas>(lowerBits, false);
 
             newCluster->insertEmpty(lowPart);
 
             if (!summary) {
                 summary =
-                    make_unique<VanEmdeBoas>(upperBits);
+                    make_unique<VanEmdeBoas>(upperBits, false);
             }
 
             summary->insertDistinct(highPart);
@@ -120,7 +121,18 @@ void VanEmdeBoas::insertDistinct(Key key) {
 }
 
 bool VanEmdeBoas::insert(Key key) {
-    if (!validKey(key) || contains(key)) {
+    if (!validKey(key)) {
+        return false;
+    }
+
+    if (isRoot) {
+        auto found = occurrences.find(key);
+        if (found != occurrences.end()) {
+            ++found->second;
+            return true;
+        }
+        occurrences.emplace(key, 1);
+    } else if (contains(key)) {
         return false;
     }
 
@@ -264,6 +276,21 @@ void VanEmdeBoas::removeDistinct(Key key) {
 }
 
 bool VanEmdeBoas::remove(Key key) {
+    if (isRoot) {
+        auto found = occurrences.find(key);
+        if (found == occurrences.end()) {
+            return false;
+        }
+        if (--found->second > 0) {
+            return true;
+        }
+        if (!contains(key)) {
+            occurrences.erase(found);
+            return false;
+        }
+        occurrences.erase(found);
+    }
+
     if (!contains(key)) {
         return false;
     }
@@ -271,4 +298,13 @@ bool VanEmdeBoas::remove(Key key) {
     removeDistinct(key);
 
     return true;
+}
+
+std::uint64_t VanEmdeBoas::multiplicity(Key key) const {
+    if (!isRoot) {
+        return contains(key) ? 1 : 0;
+    }
+
+    const auto found = occurrences.find(key);
+    return found == occurrences.end() ? 0 : found->second;
 }

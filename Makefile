@@ -1,6 +1,8 @@
 CXX = g++
 CXXFLAGS = -std=c++20 -Wall -Wextra -pedantic
 
+INPUT ?= entrada.in
+
 TARGET = programa
 SRC = $(wildcard src/*.cpp src/core/*.cpp)
 HEADERS = $(wildcard src/core/*.hpp)
@@ -26,7 +28,7 @@ $(TARGET): $(SRC) $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(SRC) -o $(TARGET)
 
 run: build
-	./$(TARGET)
+	./$(TARGET) < $(INPUT)
 
 $(TEST_HASH): $(TEST_HASH_SRC) $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(TEST_HASH_SRC) -o $(TEST_HASH)
@@ -37,10 +39,33 @@ $(TEST_TABLE): $(TEST_TABLE_SRC) $(HEADERS)
 $(TEST_VEB): $(TEST_VEB_SRC) $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(TEST_VEB_SRC) -o $(TEST_VEB)
 
-test: $(TEST_HASH) $(TEST_TABLE) $(TEST_VEB)
+unit-test: $(TEST_HASH) $(TEST_TABLE) $(TEST_VEB)
 	./$(TEST_HASH)
 	./$(TEST_TABLE)
 	./$(TEST_VEB)
+
+test: build
+	@set -e; found=0; \
+	for input in tests/*.in; do \
+		[ -f "$$input" ] || continue; \
+		found=1; \
+		output="$${input%.in}.out"; \
+		actual="$${input%.in}.actual"; \
+		./$(TARGET) < "$$input" > "$$actual"; \
+		if [ -f "$$output" ]; then \
+			if diff -u "$$output" "$$actual"; then \
+				echo "PASS: $$input"; \
+			else \
+				rm -f "$$actual"; \
+				exit 1; \
+			fi; \
+		else \
+			cat "$$actual"; \
+			echo "Executado sem arquivo esperado: $$input"; \
+		fi; \
+		rm -f "$$actual"; \
+	done; \
+	[ "$$found" -eq 1 ] || { echo "Nenhum arquivo .in encontrado em tests/"; exit 1; }
 
 clean:
 	rm -f $(TARGET) $(TEST_HASH) $(TEST_TABLE) $(TEST_VEB)

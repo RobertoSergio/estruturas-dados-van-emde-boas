@@ -37,13 +37,15 @@ private:
 
     Size findPosition(uint32_t key) const {
         Size index = hashIndex(key);
+        Size probes = 0;
 
-        while (entries[index].has_value()) {
+        while (probes < entries.size() && entries[index].has_value()) {
             if (entries[index]->key == key) {
                 return index;
             }
 
             index = nextPosition(index);
+            ++probes;
         }
 
         return index;
@@ -139,7 +141,7 @@ public:
             return false;
         }
 
-        if (count + 1 > entries.size() / 2) {
+        if (count + 1 > entries.size() / 2 || count == entries.size()) {
             resize(entries.size() * 2);
             index = findPosition(key);
         }
